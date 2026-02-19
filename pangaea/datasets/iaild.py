@@ -114,23 +114,26 @@ class IAILD(RawGeoFMDataset):
 
     def get_all_files(self) -> Sequence[str]:
 
-        all_files = (Path(self.root_path)/'train'/'images').glob('*.tif')
+        # all_files = (Path(self.root_path)/'train'/'images').glob('*.tif')
+        #
+        # test_location = 'austin'
+        # if self.split == "test":
+        #     test_files = [i for i in all_files if test_location in i.stem]
+        #     return [t.as_posix() for t in test_files]
+        #
+        # other_files = [i for i in all_files if test_location not in i.stem]
+        #
+        # val_files = [f for f in other_files if re.search(r'\D1$', f.stem)]
+        #
+        # if self.split == "val":
+        #     return [t.as_posix() for t in val_files]
+        #
+        # train_files = [f for f in other_files if f not in val_files]
+        #
+        # return [t.as_posix() for t in train_files]
 
-        test_location = 'austin'
-        if self.split == "test":
-            test_files = [i for i in all_files if test_location in i.stem]
-            return [t.as_posix() for t in test_files]
-
-        other_files = [i for i in all_files if test_location not in i.stem]
-
-        val_files = [f for f in other_files if re.search(r'\D1$', f.stem)]
-
-        if self.split == "val":
-            return [t.as_posix() for t in val_files]
-
-        train_files = [f for f in other_files if f not in val_files]
-
-        return [t.as_posix() for t in train_files]
+        all_files = (Path(self.root_path) / self.split / 'images').glob('*.png')
+        return [t.as_posix() for t in all_files]
 
 
     def __len__(self) -> int:
@@ -140,18 +143,23 @@ class IAILD(RawGeoFMDataset):
         
         fn = self.all_files[idx]
 
-        with rio.open(fn) as src:
-            img = src.read()
+        # with rio.open(fn) as src:
+        #     img = src.read()
 
-        with rio.open(fn.replace('images', 'gt')) as src:
-            msk = src.read()//255
+        img = cv2.imread(fn, cv2.IMREAD_COLOR)
+        img = np.expand_dims(
+            np.moveaxis(
+                img
+                , -1, 0),
+            1)
 
-        # Reshaping tensors from (T, H, W, C) to (C, T, H, W)
+        # with rio.open(fn.replace('images', 'gt')) as src:
+        #     msk = src.read()//255
+
+        msk = cv2.imread(fn.replace('images', 'gt'), cv2.IMREAD_UNCHANGED)
+
         img = torch.from_numpy(img).float()
         msk = torch.from_numpy(msk.squeeze()).long()
-
-        c, h, w = img.shape
-        img = img.view(c, 1, h, w)
 
 
         return {
