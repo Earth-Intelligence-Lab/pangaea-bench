@@ -156,7 +156,7 @@ class IAILD(RawGeoFMDataset):
         # with rio.open(fn.replace('images', 'gt')) as src:
         #     msk = src.read()//255
 
-        msk = cv2.imread(fn.replace('images', 'gt'), cv2.IMREAD_UNCHANGED)
+        msk = cv2.imread(fn.replace('images', 'gt'), cv2.IMREAD_UNCHANGED)//255
 
         img = torch.from_numpy(img).float()
         msk = torch.from_numpy(msk.squeeze()).long()
